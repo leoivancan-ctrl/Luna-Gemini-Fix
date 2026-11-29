@@ -472,11 +472,14 @@ internal class CloudLlmRuntime {
             CloudProvider.CUSTOM -> true
         }
 
+        private fun isGeminiEndpoint(url: String): Boolean =
+            runCatching { java.net.URI(url).host.equals("generativelanguage.googleapis.com", ignoreCase = true) }.getOrDefault(false)
+
         internal fun customChatUrl(baseUrl: String): String {
             val base = requiredBaseUrl(baseUrl).trimEnd('/')
             return when {
                 base.endsWith("/chat/completions") || base.endsWith("/generate") -> base
-                base.endsWith("/v1") -> "$base/chat/completions"
+                base.endsWith("/v1") || (isGeminiEndpoint(base) && base.endsWith("/openai")) -> "$base/chat/completions"
                 else -> "$base/v1/chat/completions"
             }
         }
@@ -486,7 +489,7 @@ internal class CloudLlmRuntime {
                 .removeSuffix("/chat/completions")
                 .removeSuffix("/generate")
                 .trimEnd('/')
-            return if (base.endsWith("/v1")) "$base/models" else "$base/v1/models"
+            return if (base.endsWith("/v1") || (isGeminiEndpoint(base) && base.endsWith("/openai"))) "$base/models" else "$base/v1/models"
         }
 
         internal fun requestPayload(
@@ -516,7 +519,9 @@ internal class CloudLlmRuntime {
                         })
                     })
                 }
+                val gemini = config.cloudProvider == CloudProvider.CUSTOM && isGeminiEndpoint(config.cloudBaseUrl)
                 config.cloudGenerationParameters.forEach { (name, value) ->
+                    if (gemini && name == "top_k") return@forEach
                     if ((name == "top_k") || (name == "max_tokens") || (name == "max_completion_tokens")) {
                         if (value.toInt() > 0) put(name, value.toInt())
                     } else {
@@ -539,8 +544,10 @@ internal class CloudLlmRuntime {
                         )
                     }
                     CloudProvider.CUSTOM, CloudProvider.HARNESS -> {
-                        put("reasoning_effort", if (thinking) "medium" else "none")
-                        put("chat_template_kwargs", buildJsonObject { put("enable_thinking", thinking) })
+                        if (!gemini) {
+                            put("reasoning_effort", if (thinking) "medium" else "none")
+                            put("chat_template_kwargs", buildJsonObject { put("enable_thinking", thinking) })
+                        }
                     }
                 }
             }
