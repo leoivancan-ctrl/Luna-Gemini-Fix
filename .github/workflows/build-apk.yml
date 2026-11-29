@@ -26,11 +26,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android
-        uses: android-actions/setup-android@v3
-
       - name: Install SDK and NDK
         run: |
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-37" "ndk;30.0.16248370" "cmake;3.22.1"
 
       - name: Build APK
@@ -43,3 +41,4 @@ jobs:
         with:
           name: Luna-Gemini-Fix
           path: app/build/outputs/apk/debug/*.apk
+          
