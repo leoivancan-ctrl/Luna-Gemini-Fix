@@ -21,7 +21,7 @@ jobs:
           lfs: true
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -31,14 +31,18 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Check available SDK and NDK
+      - name: Install SDK and NDK
         run: |
-          sdkmanager --list --channel=3 > sdk-list.txt
-          grep -E 'platforms;android-|ndk;|cmake;' sdk-list.txt
+          sdkmanager "platforms;android-37.0" "ndk;30.0.16248370" "cmake;3.22.1"
 
-      - name: Upload SDK list
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload Luna APK
         uses: actions/upload-artifact@v4
         with:
-          name: Android-SDK-list
-          path: sdk-list.txt
-          
+          name: Luna-Gemini-Fix
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
