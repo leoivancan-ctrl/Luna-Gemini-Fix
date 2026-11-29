@@ -33,7 +33,7 @@ jobs:
 
       - name: Install SDK and NDK
         run: |
-          sdkmanager "platforms;android-37" "ndk;30.0.16248370" "cmake;3.22.1"
+          sdkmanager --channel=3 "platforms;android-37" "ndk;30.0.16248370" "cmake;3.22.1"
 
       - name: Build APK
         run: |
