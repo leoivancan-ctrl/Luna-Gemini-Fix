@@ -31,18 +31,14 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Install SDK and NDK
+      - name: Check available SDK and NDK
         run: |
-          sdkmanager --channel=3 "platforms;android-37" "ndk;30.0.16248370" "cmake;3.22.1"
+          sdkmanager --list --channel=3 > sdk-list.txt
+          grep -E 'platforms;android-|ndk;|cmake;' sdk-list.txt
 
-      - name: Build APK
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Upload Luna APK
+      - name: Upload SDK list
         uses: actions/upload-artifact@v4
         with:
-          name: Luna-Gemini-Fix
-          path: app/build/outputs/apk/debug/*.apk
+          name: Android-SDK-list
+          path: sdk-list.txt
           
